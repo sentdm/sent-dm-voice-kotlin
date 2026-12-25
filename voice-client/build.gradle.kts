@@ -38,5 +38,5 @@ kotlin {
 dependencies {
     api(project(":voice-client-core"))
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.11.0")
-    implementation("com.sinch:voice-video-android:6.31.9")
+    implementation("com.sinch:voice-video-android:6.33.6")
 }
