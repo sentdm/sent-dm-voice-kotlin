@@ -163,6 +163,30 @@ class ClientTest {
     }
 
     @Test
+    fun `a call the provider ends twice ends once for the app`() = runTest {
+        val adapter = FakeAdapter()
+        val client = testClient(adapter, scope = backgroundScope)
+        client.register()
+        val clientEvents = mutableListOf<ClientEvent>()
+        client.on { clientEvents.add(it) }
+        val call = client.connect("+14155551234")
+        val callEvents = mutableListOf<CallEvent>()
+        call.on { callEvents.add(it) }
+        adapter.report("call_1", AdapterCallEvent.Connected)
+
+        client.unregister()
+        val ended = call.endedTimeMs
+        adapter.report("call_1", AdapterCallEvent.Disconnected(CallState.FAILED))
+        assertNull(call.apply(AdapterCallEvent.Disconnected(CallState.FAILED), Long.MAX_VALUE))
+
+        assertEquals(listOf<CallEvent>(CallEvent.Connected, CallEvent.Disconnected(CallState.COMPLETED)), callEvents)
+        assertEquals(1, clientEvents.count { it == ClientEvent.ActiveCallChanged(null) })
+        assertEquals(CallState.COMPLETED, call.state)
+        assertEquals(ended, call.endedTimeMs)
+        client.destroy()
+    }
+
+    @Test
     fun `unregister hangs up and tells the provider`() = runTest {
         val adapter = FakeAdapter()
         val client = testClient(adapter, scope = backgroundScope)
